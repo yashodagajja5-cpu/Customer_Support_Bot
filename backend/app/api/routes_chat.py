@@ -11,17 +11,29 @@ router = APIRouter(prefix="/api", tags=["Chat"])
 async def chat(request: ChatRequest):
 
     try:
-        if not request.question.strip():
+        question = request.question.strip()
+
+        if not question:
             raise HTTPException(
                 status_code=400,
                 detail="Please enter a question."
             )
 
-        result = generate_answer(request.question)
+        # Convert conversation history into dictionaries.
+        history = [
+            message.model_dump()
+            for message in request.history
+        ]
+
+        # Generate a context-aware response.
+        result = generate_answer(
+            question=question,
+            history=history
+        )
 
         return {
             "success": True,
-            "question": request.question,
+            "question": question,
             "answer": result["answer"],
             "sources": result["sources"]
         }
@@ -29,8 +41,8 @@ async def chat(request: ChatRequest):
     except HTTPException:
         raise
 
-    except Exception as error:
+    except Exception:
         raise HTTPException(
             status_code=500,
-            detail=f"Chat processing failed: {str(error)}"
+            detail="Sorry, I couldn't process your message right now. Please try again."
         )
