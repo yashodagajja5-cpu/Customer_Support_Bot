@@ -1,9 +1,9 @@
 
-import os
 import streamlit as st
 import requests
 
-API_URL = os.getenv("API_URL", "http://127.0.0.1:8000").rstrip("/")
+# Live Render Backend URL
+API_URL = "https://customer-support-bot-72n8.onrender.com"
 
 st.set_page_config(
     page_title="Customer Support AI",
@@ -24,7 +24,6 @@ if "messages" not in st.session_state:
 # Sidebar
 with st.sidebar:
     st.header("📄 Upload Documents")
-
     st.caption("Upload PDF or TXT support documents.")
 
     uploaded_file = st.file_uploader(
@@ -71,11 +70,8 @@ with st.sidebar:
                         f"Upload failed: {response.text}"
                     )
 
-            except requests.RequestException:
-                st.error(
-                    "Could not connect to the backend. "
-                    "Please check whether the server is running."
-                )
+            except requests.RequestException as e:
+                st.error(f"Backend connection failed: {e}")
 
         else:
             st.warning("Please select a document first.")
@@ -88,7 +84,9 @@ with st.sidebar:
         st.session_state.messages = []
         st.rerun()
 
-    st.caption("Your conversation history is maintained during this session.")
+    st.caption(
+        "Your conversation history is maintained during this session."
+    )
 
 
 # Display chat history
@@ -148,15 +146,13 @@ for index, message in enumerate(st.session_state.messages):
                             )
 
                             if feedback_response.status_code == 200:
-
                                 message["feedback_status"] = "Helpful"
                                 st.rerun()
-
                             else:
                                 st.error(feedback_response.text)
 
-                        except requests.RequestException:
-                            st.error("Feedback submission failed.")
+                        except requests.RequestException as e:
+                            st.error(f"Feedback submission failed: {e}")
 
                 with col2:
 
@@ -177,15 +173,13 @@ for index, message in enumerate(st.session_state.messages):
                             )
 
                             if feedback_response.status_code == 200:
-
                                 message["feedback_status"] = "Not Helpful"
                                 st.rerun()
-
                             else:
                                 st.error(feedback_response.text)
 
-                        except requests.RequestException:
-                            st.error("Feedback submission failed.")
+                        except requests.RequestException as e:
+                            st.error(f"Feedback submission failed: {e}")
 
 
 # Chat input
@@ -195,14 +189,13 @@ question = st.chat_input(
 
 if question:
 
-    # Save the current user message
+    # Save current user message
     st.session_state.messages.append({
         "role": "user",
         "content": question
     })
 
-    # Exclude the current question from history.
-    # The backend adds it separately to the Groq request.
+    # Prepare conversation history
     conversation_history = [
         {
             "role": message["role"],
@@ -249,12 +242,10 @@ if question:
         else:
 
             st.error(
-                f"Chat request failed: {response.text}"
+                f"Chat request failed: {response.status_code} "
+                f"- {response.text}"
             )
 
-    except requests.RequestException:
+    except requests.RequestException as e:
 
-        st.error(
-            "Unable to connect to the AI server. "
-            "Please check your backend connection."
-        )
+        st.error(f"Unable to connect to the AI server: {e}")
