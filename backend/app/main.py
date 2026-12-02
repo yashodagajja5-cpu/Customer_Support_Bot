@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.routes_chat import router as chat_router
 from app.api.routes_upload import router as upload_router
 from app.api.routes_feedback import router as feedback_router
+from app.services.vector_store import vector_store
 
 
 app = FastAPI(
@@ -40,4 +41,14 @@ async def home():
 async def health():
     return {
         "status": "healthy"
+    }
+
+
+@app.get("/debug/database")
+async def debug_database():
+    return {
+        "status": "success",
+        "collection_name": vector_store.collection.name,
+        "total_chunks": vector_store.collection.count(),
+        "database_path": str(vector_store.client.get_settings().persist_directory)
     }
