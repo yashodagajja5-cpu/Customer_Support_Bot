@@ -131,10 +131,8 @@ def generate_answer(
             top_k=4
         )
 
-        relevant_matches = [
-            match for match in matches
-            if match.get("distance", 2.0) <= 1.45
-        ]
+        # Keep retrieved chunks without strict distance filtering.
+        relevant_matches = matches
 
         for match in relevant_matches:
 
